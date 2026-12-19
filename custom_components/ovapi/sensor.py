@@ -153,6 +153,7 @@ class OVAPICurrentBusSensor(OVAPIBaseSensor):
         return {
             "line_number": bus.get("line_number"),
             "destination": bus.get("destination"),
+            "final_stop": bus.get("final_stop"),
             "expected_arrival": bus.get("expected_arrival"),
             "target_arrival": bus.get("target_arrival"),
             "delay_minutes": bus.get("delay"),
@@ -210,6 +211,7 @@ class OVAPINextBusSensor(OVAPIBaseSensor):
         return {
             "line_number": bus.get("line_number"),
             "destination": bus.get("destination"),
+            "final_stop": bus.get("final_stop"),
             "expected_arrival": bus.get("expected_arrival"),
             "target_arrival": bus.get("target_arrival"),
             "delay_minutes": bus.get("delay"),
@@ -401,6 +403,7 @@ class OVAPIWalkingPlannerSensor(OVAPIBaseSensor):
             "should_leave_now": should_leave_now,
             "bus_line": bus.get("line_number"),
             "bus_destination": bus.get("destination"),
+            "bus_final_stop": bus.get("final_stop"),
             "stop_code": bus.get("stop_code"),
         }
 
@@ -461,6 +464,7 @@ class OVAPICurrentDepartureClockSensor(OVAPIBaseSensor):
         return {
             "line_number": bus.get("line_number"),
             "destination": bus.get("destination"),
+            "final_stop": bus.get("final_stop"),
             "delay_minutes": bus.get("delay", 0),
             "scheduled_time": scheduled_time,
             "transport_type": bus.get("transport_type"),
@@ -525,6 +529,7 @@ class OVAPINextDepartureClockSensor(OVAPIBaseSensor):
         return {
             "line_number": bus.get("line_number"),
             "destination": bus.get("destination"),
+            "final_stop": bus.get("final_stop"),
             "delay_minutes": bus.get("delay", 0),
             "scheduled_time": scheduled_time,
             "transport_type": bus.get("transport_type"),
@@ -576,6 +581,7 @@ class OVAPICurrentDepartureTimeTextSensor(OVAPIBaseSensor):
         return {
             "line_number": bus.get("line_number"),
             "destination": bus.get("destination"),
+            "final_stop": bus.get("final_stop"),
             "delay_minutes": bus.get("delay", 0),
             "transport_type": bus.get("transport_type"),
             "stop_code": bus.get("stop_code"),
@@ -627,6 +633,7 @@ class OVAPINextDepartureTimeTextSensor(OVAPIBaseSensor):
         return {
             "line_number": bus.get("line_number"),
             "destination": bus.get("destination"),
+            "final_stop": bus.get("final_stop"),
             "delay_minutes": bus.get("delay", 0),
             "transport_type": bus.get("transport_type"),
             "stop_code": bus.get("stop_code"),

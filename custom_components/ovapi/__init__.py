@@ -39,6 +39,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     coordinator = OVAPIDataUpdateCoordinator(
         hass,
+        config_entry=entry,
         client=client,
         stop_codes=stop_codes,
         line_number=entry.data.get(CONF_LINE_NUMBER),
@@ -66,6 +67,7 @@ class OVAPIDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(
         self,
         hass: HomeAssistant,
+        config_entry: ConfigEntry,
         client: OVAPIClient,
         stop_codes: list[str],
         line_number: str | None,
@@ -80,10 +82,13 @@ class OVAPIDataUpdateCoordinator(DataUpdateCoordinator):
         # Convert "All destinations" to None for filtering
         self.line_number = line_number
         self.destination = None if destination == "All destinations" else destination
+        # Final stop name per route, so each route is only looked up once
+        self._final_stops: dict[tuple, str] = {}
 
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=DOMAIN,
             update_interval=timedelta(seconds=scan_interval),
         )
@@ -117,7 +122,27 @@ class OVAPIDataUpdateCoordinator(DataUpdateCoordinator):
                          all_passes[0].get("destination") if all_passes else "N/A",
                          all_passes[0].get("expected_arrival") if all_passes else "N/A")
             
+            # The sensors only show the first two departures
+            for bus in all_passes[:2]:
+                bus["final_stop"] = await self._async_get_final_stop(bus)
+
             return all_passes
         except Exception as err:
             _LOGGER.error("Error communicating with API: %s", err)
             raise UpdateFailed(f"Error communicating with API: {err}") from err
+
+    async def _async_get_final_stop(self, bus: dict) -> str | None:
+        """Look up the final stop of a departure, without failing the update."""
+        route_key = bus.get("route_key")
+        if route_key is None:
+            return None
+        if route_key not in self._final_stops:
+            try:
+                final_stop = await self.client.get_final_stop(bus["journey_key"])
+            except Exception as err:  # pylint: disable=broad-except
+                _LOGGER.debug("Could not fetch final stop: %s", err)
+                return None
+            if final_stop is None:
+                return None
+            self._final_stops[route_key] = final_stop
+        return self._final_stops[route_key]

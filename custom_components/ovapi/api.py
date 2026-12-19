@@ -61,6 +61,10 @@ class OVAPIClient:
                     # Skip passed buses
                     if pass_data.get("TripStopStatus") == "PASSED":
                         continue
+
+                    # Skip trips that terminate here: you cannot board them
+                    if pass_data.get("JourneyStopType") == "LAST":
+                        continue
                     
                     # Filter by line number
                     if line_number and pass_line != line_number:
@@ -86,11 +90,33 @@ class OVAPIClient:
                         ),
                         "transport_type": pass_data.get("TransportType"),
                         "stop_code": stop_code,  # Track which stop this bus is at
+                        "journey_key": pass_key,
+                        # Trips sharing this run the same route
+                        "route_key": (
+                            pass_data.get("DataOwnerCode"),
+                            pass_data.get("LinePlanningNumber"),
+                            pass_data.get("LineDirection"),
+                            pass_data.get("JourneyPatternCode"),
+                        ),
                     })
         
         # Sort by expected arrival time
         passes.sort(key=lambda x: x.get("expected_arrival", ""))
         return passes
+
+    async def get_final_stop(self, journey_key: str) -> str | None:
+        """Get the name of the last stop of a journey."""
+        url = f"{API_BASE_URL}/journey/{journey_key}"
+
+        async with asyncio.timeout(API_TIMEOUT):
+            response = await self._session.get(url)
+            response.raise_for_status()
+            data = await response.json()
+
+        for stop in data.get(journey_key, {}).get("Stops", {}).values():
+            if stop.get("JourneyStopType") == "LAST":
+                return stop.get("TimingPointName")
+        return None
 
     def _calculate_delay(self, expected: str | None, target: str | None) -> int | None:
         """Calculate delay in minutes."""

@@ -20,7 +20,7 @@ from custom_components.ovapi.const import (
 
 
 async def test_form_manual_entry(
-    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler
+    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler, mock_setup_entry
 ) -> None:
     """Test we get the form for manual entry."""
     result = await hass.config_entries.flow.async_init(
@@ -70,7 +70,7 @@ async def test_form_manual_entry(
 
 
 async def test_form_search(
-    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler
+    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler, mock_tpc_handler
 ) -> None:
     """Test search flow."""
     result = await hass.config_entries.flow.async_init(
@@ -88,7 +88,7 @@ async def test_form_search(
     # Search for stop
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"search_query": "Amsterdam"},
+        {"city": "Amsterdam"},
     )
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "select_stop"
@@ -145,10 +145,10 @@ async def test_form_cannot_connect(
 
 
 async def test_form_no_stops_found(
-    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler
+    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler, mock_tpc_handler
 ) -> None:
     """Test no stops found in search."""
-    mock_gtfs_handler.search_stops = AsyncMock(return_value=[])
+    mock_tpc_handler.search_by_city = AsyncMock(return_value=[])
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
@@ -159,7 +159,7 @@ async def test_form_no_stops_found(
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"search_query": "Nonexistent"},
+        {"city": "Amsterdam"},
     )
 
     assert result["type"] == FlowResultType.FORM
@@ -167,7 +167,7 @@ async def test_form_no_stops_found(
 
 
 async def test_reconfigure(
-    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler
+    hass: HomeAssistant, mock_ovapi_client, mock_gtfs_handler, mock_setup_entry
 ) -> None:
     """Test reconfiguration flow."""
     # Create entry first
@@ -197,4 +197,4 @@ async def test_reconfigure(
         },
     )
     assert result["type"] == FlowResultType.ABORT
-    assert result["reason"] == "reauth_successful"
+    assert result["reason"] == "reconfigure_successful"

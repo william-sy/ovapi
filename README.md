@@ -144,6 +144,7 @@ Each sensor includes additional attributes with detailed information:
 - `expected_arrival`: Expected arrival time (ISO format)
 - `target_arrival`: Scheduled arrival time (ISO format)
 - `delay_minutes`: Delay in minutes
+- `final_stop`: Name of the last stop of the trip, to tell directions apart (`bus_final_stop` on the walking planner)
 - `transport_type`: Type of transport
 - `minutes_until_departure`: Minutes until arrival
 

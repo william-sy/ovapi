@@ -9,9 +9,9 @@ import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import selector
 
@@ -116,7 +116,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the initial step - choose between search or manual entry."""
         if user_input is not None:
             if user_input.get("method") == "search":
@@ -130,7 +130,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_search(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the city selection step."""
         from .tpc_search import TPCSearchHandler
         
@@ -187,7 +187,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     
     async def async_step_search_stop(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle displaying all stops in selected city."""
         from .tpc_search import TPCSearchHandler
         
@@ -232,7 +232,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_select_stop(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle stop selection from search results."""
         if user_input is not None:
             # Find the selected stop from results
@@ -286,7 +286,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     
     async def async_step_select_direction(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle direction selection for stops with multiple platforms."""
         if user_input is not None:
             direction_choice = user_input["direction"]
@@ -326,7 +326,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_manual(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle manual entry step."""
         errors: dict[str, str] = {}
 
@@ -348,7 +348,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_configure(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the configuration step - select line number."""
         errors: dict[str, str] = {}
         stop_code = self.context.get("stop_code")
@@ -404,7 +404,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_filter(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the filter step - select destination and timing."""
         errors: dict[str, str] = {}
         stop_code = self.context.get("stop_code")
@@ -471,10 +471,15 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # (both directions always shows all destinations since they go opposite ways)
         if not force_all_destinations:
             # Fetch available destinations for this stop and line (use first stop if multiple)
-            destinations = await self._get_destinations_for_stop(
-                stop_code or (stop_codes[0] if stop_codes else None), 
-                line_number
-            )
+            try:
+                destinations = await self._get_destinations_for_stop(
+                    stop_code or (stop_codes[0] if stop_codes else None),
+                    line_number
+                )
+            except ValueError as err:
+                # Fall back to free text so the form (and its error) still shows
+                _LOGGER.debug("Failed to fetch destinations: %s", err)
+                destinations = []
             
             if destinations:
                 # Add "All destinations" option
@@ -585,10 +590,9 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             _LOGGER.error("Unexpected error fetching destinations: %s", err)
             raise
 
-    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle reconfiguration of the integration."""
-        entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
-        assert entry is not None
+        entry = self._get_reconfigure_entry()
 
         if user_input is not None:
             # Merge with existing data
@@ -646,7 +650,7 @@ class OVAPIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={"stop_code": stop_code},
         )
 
-    async def async_step_import(self, import_data: dict[str, Any]) -> FlowResult:
+    async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
         """Handle import from configuration.yaml."""
         self.context["stop_code"] = import_data[CONF_STOP_CODE]
         return await self.async_step_configure(import_data)
@@ -657,7 +661,7 @@ class OVAPIOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
             # Update the config entry data
