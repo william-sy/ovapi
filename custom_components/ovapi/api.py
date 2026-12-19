@@ -54,13 +54,6 @@ class OVAPIClient:
             
             # Check if we have the new format with "Passes" directly
             if "Passes" in stop_info:
-                # At an end-of-line platform every trip terminates, so arrivals
-                # are all there is to show. Passed trips count, so a quiet
-                # moment at a normal stop does not look like a terminus.
-                is_terminus = all(
-                    p.get("JourneyStopType") == "LAST"
-                    for p in stop_info["Passes"].values()
-                )
                 for pass_key, pass_data in stop_info["Passes"].items():
                     pass_line = pass_data.get("LinePublicNumber")
                     pass_dest = pass_data.get("DestinationName50")
@@ -70,7 +63,7 @@ class OVAPIClient:
                         continue
 
                     # Skip trips that terminate here: you cannot board them
-                    if not is_terminus and pass_data.get("JourneyStopType") == "LAST":
+                    if pass_data.get("JourneyStopType") == "LAST":
                         continue
                     
                     # Filter by line number

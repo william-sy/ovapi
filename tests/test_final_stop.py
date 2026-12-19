@@ -63,13 +63,3 @@ async def test_final_stop_failure(hass: HomeAssistant) -> None:
     buses = await coordinator._async_update_data()
 
     assert buses[0]["final_stop"] is None
-
-
-def test_terminus_shows_arrivals() -> None:
-    """A platform where every trip ends still lists them."""
-    client = OVAPIClient(MagicMock())
-    data = {
-        "63145630": {"Passes": {"arriving": _pass("LAST", "2026-12-19T23:59:00")}}
-    }
-
-    assert [bus["journey_key"] for bus in client.filter_passes(data)] == ["arriving"]
