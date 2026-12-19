@@ -200,6 +200,11 @@ def test_ingest_keys_by_line_planning_number_not_journey_number_alone(
     fix_line_a = _make_fix("ARR", "22704", "6856", rd_x="149247", rd_y="412224")
     fix_line_b = _make_fix("ARR", "99999", "6856", rd_x="136107", rd_y="456101")
 
+    tracker.set_wanted_trips({
+        ("ARR", "22704", "6856", "2026-07-04"),
+        ("ARR", "99999", "6856", "2026-07-04"),
+    })
+
     tracker._ingest(fix_line_a)  # noqa: SLF001 - exercising internal ingest directly, no socket needed
     tracker._ingest(fix_line_b)  # noqa: SLF001
 
@@ -215,6 +220,7 @@ def test_get_position_returns_none_when_stale(monkeypatch: pytest.MonkeyPatch) -
     """A fix older than VEHICLE_MAX_AGE is treated as gone."""
     monkeypatch.setattr("custom_components.ovapi.kv6.dispatcher_send", lambda *a, **k: None)
     tracker = KV6LiveTracker(_FakeHass(), "test-entry")  # type: ignore[arg-type]
+    tracker.set_wanted_trips({("ARR", "22704", "6856", "2026-07-04")})
     tracker._ingest(_make_fix("ARR", "22704", "6856"))  # noqa: SLF001
 
     fresh = tracker.get_position("ARR", "22704", "6856", "2026-07-04")
@@ -235,10 +241,24 @@ def test_get_position_missing_key_parts_returns_none() -> None:
     assert tracker.get_position(None, None, None, None) is None
 
 
-def test_update_subscriptions_is_a_plain_setter() -> None:
-    """update_subscriptions has no side effects beyond storing the set."""
+def test_only_wanted_trips_are_stored_and_signalled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Other vehicles are ignored, and finished trips are dropped."""
+    signals: list[str] = []
+    monkeypatch.setattr(
+        "custom_components.ovapi.kv6.dispatcher_send",
+        lambda hass, signal: signals.append(signal),
+    )
     tracker = KV6LiveTracker(_FakeHass(), "test-entry")  # type: ignore[arg-type]
-    tracker.update_subscriptions({"ARR", "GVB"})
-    assert tracker._wanted_owners == {"ARR", "GVB"}  # noqa: SLF001
-    tracker.update_subscriptions(set())
-    assert tracker._wanted_owners == set()  # noqa: SLF001
+    tracker.set_wanted_trips({("ARR", "22704", "6856", "2026-07-04")})
+
+    tracker._ingest(_make_fix("ARR", "22704", "6856"))  # noqa: SLF001
+    tracker._ingest(_make_fix("ARR", "22704", "1111"))  # noqa: SLF001
+
+    assert len(signals) == 1
+    assert list(tracker._positions) == [("ARR", "22704", "6856", "2026-07-04")]  # noqa: SLF001
+
+    tracker.set_wanted_trips(set())
+
+    assert not tracker._positions  # noqa: SLF001

@@ -102,8 +102,29 @@ async def test_setup_entry_with_live_tracking_starts_and_stops_kv6_manager(
     mock_kv6_manager.start.assert_called_once()
     # The coordinator's first refresh already happened during setup, so the
     # subscription feed (DataOwnerCode from the mocked passes) should have run.
-    mock_kv6_manager.update_subscriptions.assert_called_with({"GVB"})
+    mock_kv6_manager.set_wanted_trips.assert_called_once()
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     mock_kv6_manager.async_stop.assert_awaited_once()
+
+
+async def test_failed_setup_does_not_start_kv6_thread(
+    hass: HomeAssistant, mock_ovapi_client, mock_kv6_manager
+) -> None:
+    """A failing first refresh must not leave a subscriber thread running."""
+    mock_ovapi_client.get_stop_info.side_effect = Exception("Connection error")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_STOP_CODE: "31000495", CONF_ENABLE_LIVE_TRACKING: True},
+    )
+    entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.ovapi.OVAPIClient",
+        return_value=mock_ovapi_client,
+    ):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    mock_kv6_manager.start.assert_not_called()

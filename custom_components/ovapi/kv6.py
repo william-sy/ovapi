@@ -157,7 +157,7 @@ class KV6LiveTracker:
         self._entry_id = entry_id
         self._lock = threading.Lock()
         self._positions: dict[PositionKey, KV6VehiclePosition] = {}
-        self._wanted_owners: set[str] = set()
+        self._wanted_trips: set[PositionKey] = set()
         self._subscribed_owners: set[str] = set()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -167,16 +167,19 @@ class KV6LiveTracker:
         """Dispatcher signal fired whenever a new position is ingested."""
         return f"{DOMAIN}_{self._entry_id}_kv6_update"
 
-    def update_subscriptions(self, data_owner_codes: set[str]) -> None:
-        """Set which data owners' KV6 topics are currently relevant.
+    def set_wanted_trips(self, trips: set[PositionKey]) -> None:
+        """Set which trips to track, and drop positions for all others.
 
-        Called from the coordinator's event-loop code every poll cycle,
-        fed by DataOwnerCode values it already fetched — no separate HTTP
-        call. Pure in-memory set assignment under a lock; safe to call
-        directly from the event loop.
+        The feed carries every vehicle of an operator, so anything else is
+        ignored to limit state updates and memory use.
         """
         with self._lock:
-            self._wanted_owners = set(data_owner_codes)
+            self._wanted_trips = {trip for trip in trips if all(trip)}
+            self._positions = {
+                key: position
+                for key, position in self._positions.items()
+                if key in self._wanted_trips
+            }
 
     def get_position(
         self,
@@ -203,6 +206,16 @@ class KV6LiveTracker:
         national operator's journey-number reuse across unrelated regional
         concessions from silently matching a vehicle to the wrong trip.
         """
+        key: PositionKey = (
+            fix.data_owner_code,
+            fix.line_planning_number,
+            fix.journey_number,
+            fix.operation_date,
+        )
+        with self._lock:
+            if key not in self._wanted_trips:
+                return
+
         try:
             latitude, longitude = rd_to_wgs84(float(fix.fields["rd-x"]), float(fix.fields["rd-y"]))
         except (KeyError, ValueError) as err:
@@ -222,13 +235,10 @@ class KV6LiveTracker:
             message_type=fix.message_type,
             timestamp=time.time(),
         )
-        key: PositionKey = (
-            fix.data_owner_code,
-            fix.line_planning_number,
-            fix.journey_number,
-            fix.operation_date,
-        )
         with self._lock:
+            # The wanted trips may have changed while converting
+            if key not in self._wanted_trips:
+                return
             self._positions[key] = position
 
         dispatcher_send(self._hass, self.signal_name)
@@ -245,7 +255,7 @@ class KV6LiveTracker:
         try:
             while not self._stop_event.is_set():
                 with self._lock:
-                    wanted = set(self._wanted_owners)
+                    wanted = {trip[0] for trip in self._wanted_trips}
                 for owner in wanted - self._subscribed_owners:
                     subscriber.setsockopt_string(zmq.SUBSCRIBE, f"/{owner}/KV6posinfo")
                     _LOGGER.debug("Subscribed to KV6 topic for data owner %s", owner)

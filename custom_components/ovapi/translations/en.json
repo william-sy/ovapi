@@ -10,10 +10,10 @@
         }
       },
       "search": {
-        "title": "Search for Stop",
-        "description": "Enter a stop name or location to search.\n\nIf your stop isn't found but works at v0.ovapi.nl, you can contribute it:\n• Add to custom_stops.json (see GitHub CONTRIBUTING.md)\n• Or open a GitHub issue\n• Or use Manual Entry with the stop code",
+        "title": "Select City",
+        "description": "Select your city to see its stops. If your stop is missing, use manual entry with the stop code.",
         "data": {
-          "search_query": "Search Query"
+          "city": "City"
         }
       },
       "select_stop": {
@@ -34,13 +34,38 @@
         "title": "Configure Stop {stop_code}",
         "description": "Configure monitoring options for this stop",
         "data": {
+          "line_number": "Line Number (optional)"
+        }
+      },
+      "search_stop": {
+        "title": "Search for Stop",
+        "data": {
+          "city": "City"
+        }
+      },
+      "select_direction": {
+        "title": "Select Direction",
+        "description": "This stop has multiple platforms",
+        "data": {
+          "direction": "Direction"
+        }
+      },
+      "filter": {
+        "title": "Configure Filters",
+        "description": "Configure destination and timing options for stop {stop_code}",
+        "data": {
+          "destination": "Destination Filter (optional)",
+          "walking_time": "Walking Time to Stop (0 = disabled, 1-60 minutes)",
+          "scan_interval": "Update Interval (seconds, 60-300)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Stop {stop_code}",
+        "data": {
           "line_number": "Line Number (optional)",
           "destination": "Destination Filter (optional)",
           "walking_time": "Walking Time to Stop (0 = disabled, 1-60 minutes)",
-          "scan_interval": "Update Interval (seconds, 30-300)"
-        },
-        "data_description": {
-          "walking_time": "Set to 0 to disable the walking planner sensor. When enabled (1-60), creates a sensor that tells you when to leave."
+          "scan_interval": "Update Interval (seconds, 60-300)"
         }
       }
     },
@@ -50,18 +75,25 @@
       "no_stops_found": "No stops found. If your stop works at v0.ovapi.nl but isn't searchable, you can contribute it via GitHub (see description above) or use Manual Entry with the stop code."
     },
     "abort": {
-      "already_configured": "This stop and line combination is already configured"
+      "already_configured": "This stop and line combination is already configured",
+      "stop_not_found": "Stop not found in OVAPI or has no active services.",
+      "cannot_connect": "Failed to connect to OVAPI. Please check the stop code.",
+      "unknown": "Unexpected error occurred",
+      "reconfigure_successful": "Configuration updated"
     }
   },
   "options": {
     "step": {
       "init": {
         "data": {
-          "enable_live_tracking": "Enable live vehicle GPS tracking (beta)"
+          "enable_live_tracking": "Enable live vehicle GPS tracking (beta)",
+          "scan_interval": "Update Interval (seconds, 60-300)",
+          "walking_time": "Walking Time to Stop (0 = disabled, 1-60 minutes)"
         },
         "data_description": {
           "enable_live_tracking": "Shows the real bus/tram position on a map using NDOVloket's public KV6 feed. Off by default; not every operator publishes this data."
-        }
+        },
+        "title": "Configure Options"
       }
     }
   },

@@ -10,10 +10,10 @@
         }
       },
       "search": {
-        "title": "Zoeken naar halte",
-        "description": "Voer een halte naam of locatie in om te zoeken",
+        "title": "Selecteer plaats",
+        "description": "Selecteer uw plaats om de haltes te zien. Ontbreekt uw halte, voer dan de haltecode handmatig in.",
         "data": {
-          "search_query": "Zoekopdracht"
+          "city": "Plaats"
         }
       },
       "select_stop": {
@@ -34,13 +34,38 @@
         "title": "Configureer halte {stop_code}",
         "description": "Configureer monitoring opties voor deze halte",
         "data": {
+          "line_number": "Lijnnummer (optioneel)"
+        }
+      },
+      "search_stop": {
+        "title": "Zoeken naar halte",
+        "data": {
+          "city": "Plaats"
+        }
+      },
+      "select_direction": {
+        "title": "Selecteer richting",
+        "description": "Deze halte heeft meerdere perrons",
+        "data": {
+          "direction": "Richting"
+        }
+      },
+      "filter": {
+        "title": "Filters instellen",
+        "description": "Stel bestemming en tijden in voor halte {stop_code}",
+        "data": {
+          "destination": "Bestemmingsfilter (optioneel)",
+          "walking_time": "Wandeltijd naar halte (0 = uitgeschakeld, 1-60 minuten)",
+          "scan_interval": "Update-interval (seconden, 60-300)"
+        }
+      },
+      "reconfigure": {
+        "title": "Halte {stop_code} opnieuw instellen",
+        "data": {
           "line_number": "Lijnnummer (optioneel)",
           "destination": "Bestemmingsfilter (optioneel)",
           "walking_time": "Wandeltijd naar halte (0 = uitgeschakeld, 1-60 minuten)",
-          "scan_interval": "Update Interval (seconden, 30-300)"
-        },
-        "data_description": {
-          "walking_time": "Stel in op 0 om de wandelplanner-sensor uit te schakelen. Wanneer ingeschakeld (1-60), wordt een sensor gemaakt die aangeeft wanneer u moet vertrekken."
+          "scan_interval": "Update-interval (seconden, 60-300)"
         }
       }
     },
@@ -50,18 +75,25 @@
       "no_stops_found": "Geen halte gevonden. Als uw halte werkt op v0.ovapi.nl maar niet doorzoekbaar is, kunt u deze bijdragen via GitHub (zie beschrijving hierboven) of handmatige invoer gebruiken met de haltecode."
     },
     "abort": {
-      "already_configured": "Deze halte- en lijncombinatie is al geconfigureerd"
+      "already_configured": "Deze halte- en lijncombinatie is al geconfigureerd",
+      "stop_not_found": "Halte niet gevonden in OVAPI of geen actieve ritten.",
+      "cannot_connect": "Kan geen verbinding maken met OVAPI. Controleer de haltecode.",
+      "unknown": "Onverwachte fout opgetreden",
+      "reconfigure_successful": "Configuratie bijgewerkt"
     }
   },
   "options": {
     "step": {
       "init": {
         "data": {
-          "enable_live_tracking": "Live GPS-tracking van voertuigen inschakelen (beta)"
+          "enable_live_tracking": "Live GPS-tracking van voertuigen inschakelen (beta)",
+          "scan_interval": "Update-interval (seconden, 60-300)",
+          "walking_time": "Wandeltijd naar halte (0 = uitgeschakeld, 1-60 minuten)"
         },
         "data_description": {
           "enable_live_tracking": "Toont de werkelijke bus-/trampositie op een kaart via de publieke KV6-feed van NDOVloket. Standaard uitgeschakeld; niet elke vervoerder publiceert deze data."
-        }
+        },
+        "title": "Opties instellen"
       }
     }
   },

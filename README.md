@@ -145,6 +145,7 @@ Each sensor includes additional attributes with detailed information:
 - `expected_arrival`: Expected arrival time (ISO format)
 - `target_arrival`: Scheduled arrival time (ISO format)
 - `delay_minutes`: Delay in minutes
+- `final_stop`: Name of the last stop of the trip, to tell directions apart (`bus_final_stop` on the walking planner)
 - `transport_type`: Type of transport
 - `minutes_until_departure`: Minutes until arrival
 
@@ -159,8 +160,7 @@ Each sensor includes additional attributes with detailed information:
 
 Optionally shows the real, live GPS position of the current and next bus on a map, sourced from [GOVI/NDOVloket](https://govi.nu)'s public real-time **KV6** feed — a separate data source from the departure-time API above.
 
-**This is opt-in and off by default.** Enable it via the integration's **Options** (gear icon on the integration card → the same place you'd change the update interval or walking time). Turning it on:
-- Adds the `pyzmq` dependency to your Home Assistant install
+**This is opt-in and off by default.** The `pyzmq` package it uses is installed together with the integration, but is only loaded when tracking is on. Enable it via the integration's **Options** (gear icon on the integration card → the same place you'd change the update interval or walking time). Turning it on:
 - Opens a persistent background connection to NDOVloket's public broker
 - Creates two `device_tracker` entities per stop: `device_tracker.<stop>_current_vehicle_location` and `device_tracker.<stop>_next_vehicle_location` (the latter disabled by default, matching the existing next-bus sensor)
 

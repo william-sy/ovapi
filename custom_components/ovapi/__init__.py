@@ -62,10 +62,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         from .kv6 import KV6LiveTracker as _KV6LiveTracker
 
         kv6_manager = _KV6LiveTracker(hass, entry.entry_id)
-        kv6_manager.start()
 
     coordinator = OVAPIDataUpdateCoordinator(
         hass,
+        config_entry=entry,
         client=client,
         stop_codes=stop_codes,
         line_number=entry.data.get(CONF_LINE_NUMBER),
@@ -86,6 +86,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator.platforms = platforms
     await hass.config_entries.async_forward_entry_setups(entry, platforms)
 
+    # Started last, so a failed setup cannot leave the thread running
+    if kv6_manager is not None:
+        kv6_manager.start()
+
     return True
 
 
@@ -104,6 +108,7 @@ class OVAPIDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
     def __init__(
         self,
         hass: HomeAssistant,
+        config_entry: ConfigEntry,
         client: OVAPIClient,
         stop_codes: list[str],
         line_number: str | None,
@@ -124,10 +129,13 @@ class OVAPIDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         # it always exists even if something inspects the coordinator before
         # that point (e.g. a test).
         self.platforms: list[Platform] = [Platform.SENSOR]
+        # Final stop name per route, so each route is only looked up once
+        self._final_stops: dict[tuple, str] = {}
 
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=DOMAIN,
             update_interval=timedelta(seconds=scan_interval),
         )
@@ -156,19 +164,44 @@ class OVAPIDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             all_passes.sort(key=lambda x: x.get("expected_arrival", ""))
 
             if self.kv6_manager is not None:
-                # Feed KV6 subscriptions off data already fetched above — no
-                # second HTTP call. DataOwnerCode is enough to pick the right
-                # topics; the finer-grained match happens in get_position().
-                owners = {p["data_owner_code"] for p in all_passes if p.get("data_owner_code")}
-                self.kv6_manager.update_subscriptions(owners)
+                # Only these trips are processed from the KV6 feed
+                self.kv6_manager.set_wanted_trips({
+                    (
+                        p.get("data_owner_code"),
+                        p.get("line_planning_number"),
+                        p.get("journey_number"),
+                        p.get("operation_date"),
+                    )
+                    for p in all_passes
+                })
 
             _LOGGER.debug("Combined %d total passes, next: line %s to %s at %s",
                          len(all_passes),
                          all_passes[0].get("line_number") if all_passes else "N/A",
                          all_passes[0].get("destination") if all_passes else "N/A",
                          all_passes[0].get("expected_arrival") if all_passes else "N/A")
+            
+            # The sensors only show the first two departures
+            for bus in all_passes[:2]:
+                bus["final_stop"] = await self._async_get_final_stop(bus)
 
             return all_passes
         except Exception as err:
             _LOGGER.error("Error communicating with API: %s", err)
             raise UpdateFailed(f"Error communicating with API: {err}") from err
+
+    async def _async_get_final_stop(self, bus: dict) -> str | None:
+        """Look up the final stop of a departure, without failing the update."""
+        route_key = bus.get("route_key")
+        if route_key is None:
+            return None
+        if route_key not in self._final_stops:
+            try:
+                final_stop = await self.client.get_final_stop(bus["journey_key"])
+            except Exception as err:  # pylint: disable=broad-except
+                _LOGGER.debug("Could not fetch final stop: %s", err)
+                return None
+            if final_stop is None:
+                return None
+            self._final_stops[route_key] = final_stop
+        return self._final_stops[route_key]

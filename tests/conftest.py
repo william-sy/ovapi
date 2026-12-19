@@ -34,19 +34,10 @@ def mock_ovapi_client():
         client = mock_client.return_value
         client.get_stop_info = AsyncMock(return_value={
             "31000495": {
-                "BUS": {
-                    "GVB": {
-                        "22": {
-                            "Passes": {
-                                "0": {
-                                    "LinePublicNumber": "22",
-                                    "DestinationName50": "Centraal Station",
-                                    "ExpectedArrivalTime": "2025-12-01T14:30:00",
-                                    "TargetArrivalTime": "2025-12-01T14:28:00",
-                                    "TransportType": "BUS",
-                                }
-                            }
-                        }
+                "Passes": {
+                    "0": {
+                        "LinePublicNumber": "22",
+                        "DestinationName50": "Centraal Station",
                     }
                 }
             }
@@ -66,7 +57,11 @@ def mock_ovapi_client():
             }
         ]
         client.get_time_until_departure = lambda dt: 10 if dt else None
-        yield client
+        with patch(
+            "custom_components.ovapi.config_flow.OVAPIClient",
+            return_value=client,
+        ):
+            yield client
 
 
 @pytest.fixture
@@ -106,4 +101,24 @@ def mock_gtfs_handler():
             }
         ])
         handler.get_stop_name = AsyncMock(return_value="Amsterdam, Centraal Station")
+        yield handler
+
+
+@pytest.fixture
+def mock_tpc_handler():
+    """Mock TPCSearchHandler."""
+    with patch(
+        "custom_components.ovapi.tpc_search.TPCSearchHandler", autospec=True
+    ) as mock_handler:
+        handler = mock_handler.return_value
+        handler.get_cities = AsyncMock(
+            return_value=[{"name": "Amsterdam", "stop_count": 1}]
+        )
+        handler.search_by_city = AsyncMock(return_value=[
+            {
+                "stop_name": "Amsterdam, Centraal Station",
+                "stop_codes": ["31000495"],
+                "direction_count": 1,
+            }
+        ])
         yield handler
