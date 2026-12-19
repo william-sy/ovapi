@@ -67,6 +67,8 @@ async def async_setup_entry(
         OVAPINextDepartureClockSensor(coordinator, entry),
         OVAPICurrentDepartureTimeTextSensor(coordinator, entry),
         OVAPINextDepartureTimeTextSensor(coordinator, entry),
+        OVAPICurrentFinalStopSensor(coordinator, entry),
+        OVAPINextFinalStopSensor(coordinator, entry),
     ]
     
     # Only add walking planner sensor if walking time is configured (> 0)
@@ -638,3 +640,36 @@ class OVAPINextDepartureTimeTextSensor(OVAPIBaseSensor):
             "transport_type": bus.get("transport_type"),
             "stop_code": bus.get("stop_code"),
         }
+
+
+class OVAPICurrentFinalStopSensor(OVAPIBaseSensor):
+    """Sensor showing the last stop of the current trip."""
+
+    _attr_icon = "mdi:bus-stop"
+    _attr_translation_key = "current_final_stop"
+    _pass_index = 0
+
+    def __init__(
+        self,
+        coordinator: OVAPIDataUpdateCoordinator,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_{self._attr_translation_key}"
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the name of the last stop."""
+        data = self.coordinator.data
+        if not data or len(data) <= self._pass_index:
+            return None
+        return data[self._pass_index].get("final_stop")
+
+
+class OVAPINextFinalStopSensor(OVAPICurrentFinalStopSensor):
+    """Sensor showing the last stop of the next trip."""
+
+    _attr_translation_key = "next_final_stop"
+    _attr_entity_registry_enabled_default = False
+    _pass_index = 1

@@ -116,6 +116,12 @@
       },
       "time_to_leave": {
         "name": "Vertrektijd"
+      },
+      "current_final_stop": {
+        "name": "Huidige eindhalte"
+      },
+      "next_final_stop": {
+        "name": "Volgende eindhalte"
       }
     }
   },

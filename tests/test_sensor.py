@@ -36,6 +36,10 @@ async def test_sensors(
     state = hass.states.get("sensor.bus_stop_31000495_current_vehicle_departure")
     assert state is not None
 
+    state = hass.states.get("sensor.bus_stop_31000495_current_final_stop")
+    assert state is not None
+    assert state.state == "Amsterdam, Sloterdijk"
+
     state = hass.states.get("sensor.bus_stop_31000495_time_to_leave")
     assert state is not None
 

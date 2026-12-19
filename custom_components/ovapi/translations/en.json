@@ -116,6 +116,12 @@
       },
       "time_to_leave": {
         "name": "Time to leave"
+      },
+      "current_final_stop": {
+        "name": "Current final stop"
+      },
+      "next_final_stop": {
+        "name": "Next final stop"
       }
     }
   },

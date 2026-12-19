@@ -132,6 +132,8 @@ The integration creates the following sensors for each configured bus stop:
 | `sensor.<stop>_next_bus_delay` | Delay of the next bus | minutes |
 | `sensor.<stop>_current_bus_departure` | Minutes until current bus arrives | minutes |
 | `sensor.<stop>_next_bus_departure` | Minutes until next bus arrives | minutes |
+| `sensor.<stop>_current_final_stop` | Last stop of the current trip | text |
+| `sensor.<stop>_next_final_stop` | Last stop of the next trip (disabled by default) | text |
 | `sensor.<stop>_time_to_leave` | When you should start walking | minutes |
 
 ### Sensor Attributes

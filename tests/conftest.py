@@ -49,10 +49,13 @@ def mock_ovapi_client():
                 "expected_arrival": "2025-12-01T14:30:00",
                 "target_arrival": "2025-12-01T14:28:00",
                 "delay": 2,
+                "journey_key": "trip",
+                "route_key": ("GVB", "22", 1, 1),
                 "transport_type": "BUS",
             }
         ]
         client.get_time_until_departure = lambda dt: 10 if dt else None
+        client.get_final_stop = AsyncMock(return_value="Amsterdam, Sloterdijk")
         with patch(
             "custom_components.ovapi.config_flow.OVAPIClient",
             return_value=client,
